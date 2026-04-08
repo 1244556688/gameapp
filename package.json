@@ -1,11 +1,12 @@
 {
-  "name": "neonbeats-apk",
+  "name": "sky-weather-apk",
   "version": "1.0.0",
   "private": true,
-  "description": "Offline Android wrapper for the Neon Beats rhythm game",
+  "description": "Android weather app wrapper built with Capacitor",
   "scripts": {
     "cap:sync": "npx cap sync android",
-    "cap:open": "npx cap open android"
+    "cap:open": "npx cap open android",
+    "publish:github": "bash ./scripts/publish.sh"
   },
   "dependencies": {
     "@capacitor/android": "^8.3.0",

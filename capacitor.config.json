@@ -1,6 +1,6 @@
 {
   "appId": "com.justin.neonbeats",
-  "appName": "Neon Beats",
+  "appName": "Sky Weather",
   "webDir": "www",
   "bundledWebRuntime": false,
   "server": {
