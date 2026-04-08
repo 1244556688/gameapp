@@ -1,8 +1,8 @@
 {
-  "name": "sky-weather-apk",
+  "name": "aeroweather-apk",
   "version": "1.0.0",
   "private": true,
-  "description": "Android weather app wrapper built with Capacitor",
+  "description": "Android weather app wrapper for AeroWeather",
   "scripts": {
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",

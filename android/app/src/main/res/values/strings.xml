@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Sky Weather</string>
-    <string name="title_activity_main">Sky Weather</string>
+    <string name="app_name">AeroWeather</string>
+    <string name="title_activity_main">AeroWeather</string>
     <string name="package_name">com.justin.neonbeats</string>
     <string name="custom_url_scheme">com.justin.neonbeats</string>
 </resources>
