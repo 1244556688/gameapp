@@ -1,0 +1,9 @@
+{
+  "appId": "com.justin.neonbeats",
+  "appName": "Neon Beats",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
