@@ -1,0 +1,172 @@
+:root {
+  --bg1: #78b7ff;
+  --bg2: #e6f0ff;
+  --text: #0f2342;
+  --muted: #3a5477;
+  --glass: rgba(255, 255, 255, 0.28);
+  --glass-border: rgba(255, 255, 255, 0.42);
+  --chip: rgba(255, 255, 255, 0.22);
+  --shadow: 0 8px 24px rgba(0, 20, 60, 0.14);
+}
+
+body.dark {
+  --bg1: #0d1a30;
+  --bg2: #1f3153;
+  --text: #edf4ff;
+  --muted: #b8c7e2;
+  --glass: rgba(15, 24, 38, 0.45);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --chip: rgba(255, 255, 255, 0.09);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: Inter, "Noto Sans TC", system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: linear-gradient(140deg, var(--bg1), var(--bg2));
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.app-shell {
+  width: min(1100px, 100% - 24px);
+  margin: 16px auto 24px;
+}
+
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(14px);
+}
+
+.toolbar {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 10px;
+  z-index: 10;
+}
+
+.search-form { display: flex; gap: 8px; flex: 1; min-width: 260px; }
+.actions { display: flex; gap: 8px; align-items: center; }
+
+input, button, select {
+  font: inherit;
+  border-radius: 12px;
+  border: none;
+  padding: 10px 12px;
+}
+
+input { flex: 1; min-width: 180px; }
+
+.btn, .select {
+  background: #fff;
+  color: #172b4d;
+  cursor: pointer;
+}
+body.dark .btn, body.dark .select { background: #294166; color: #f5f8ff; }
+
+.layout { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+.card { padding: 16px; }
+.hero-card { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+
+.big-temp { font-size: clamp(44px, 10vw, 74px); font-weight: 800; line-height: 1; animation: tempSlide 0.35s ease; }
+.hero-icon { font-size: clamp(50px, 10vw, 72px); animation: float 2.7s ease-in-out infinite; }
+.subtle { color: var(--muted); font-size: 13px; }
+
+.hourly-list {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.hourly-item {
+  min-width: 90px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--chip);
+  text-align: center;
+}
+
+.daily-list { display: grid; gap: 8px; }
+.daily-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 90px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  padding: 10px;
+  background: var(--chip);
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.detail-item {
+  border-radius: 12px;
+  background: var(--chip);
+  padding: 10px;
+  font-size: 14px;
+}
+
+.lists-card { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 0;
+  background: var(--chip);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+
+.empty { color: var(--muted); font-size: 13px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translate(-50%, 150%);
+  transition: transform 0.25s ease;
+  background: #111;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: 999px;
+  z-index: 999;
+}
+.toast.show { transform: translate(-50%, 0); }
+
+@keyframes float { 50% { transform: translateY(-4px); } }
+@keyframes tempSlide { from { opacity: 0.2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 960px) {
+  .layout {
+    grid-template-columns: 1.2fr 1fr;
+    grid-template-areas:
+      "hero hero"
+      "hourly daily"
+      "details lists";
+  }
+  #heroCard { grid-area: hero; }
+  .layout > section:nth-child(2) { grid-area: hourly; }
+  .layout > section:nth-child(3) { grid-area: daily; }
+  .layout > section:nth-child(4) { grid-area: details; }
+  .layout > section:nth-child(5) { grid-area: lists; }
+}
+
+@media (max-width: 680px) {
+  .lists-card { grid-template-columns: 1fr; }
+  .details-grid { grid-template-columns: 1fr; }
+}
