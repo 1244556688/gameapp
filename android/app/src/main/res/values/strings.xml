@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Neon Beats Arcade</string>
+    <string name="title_activity_main">Neon Beats Arcade</string>
+    <string name="package_name">com.justin.neonbeats</string>
+    <string name="custom_url_scheme">com.justin.neonbeats</string>
+</resources>

@@ -1,0 +1,1782 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Beats - Web Rhythm Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+        :root {
+            --c-bg: #0b0c10;
+            --c-primary: #66fcf1;
+            --c-secondary: #45a29e;
+            --c-accent: #ff007f;
+            --c-good: #39ff14;
+            --c-miss: #ff3333;
+            --font-main: 'Orbitron', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--c-bg);
+            color: white;
+            font-family: var(--font-main);
+            overflow: hidden;
+            touch-action: none; /* 禁用預設手勢 */
+            padding-top: env(safe-area-inset-top, 0);
+            padding-bottom: env(safe-area-inset-bottom, 0);
+            position: relative;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::before {
+            background:
+                radial-gradient(circle at 20% 20%, rgba(102,252,241,0.18), transparent 28%),
+                radial-gradient(circle at 80% 12%, rgba(255,0,127,0.16), transparent 24%),
+                radial-gradient(circle at 50% 80%, rgba(69,162,158,0.12), transparent 30%);
+            filter: blur(12px);
+        }
+
+        body::after {
+            background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 38px 38px;
+            opacity: 0.4;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            width: 100dvw;
+            height: 100vh;
+            height: 100dvh;
+            z-index: 1;
+        }
+
+        /* UI Overlays */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(11, 12, 16, 0.85);
+            backdrop-filter: blur(5px);
+            transition: opacity 0.3s ease;
+            padding: clamp(16px, 3vw, 36px);
+            overflow-y: auto;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: clamp(2.2rem, 5vw, 4.8rem);
+            color: transparent;
+            -webkit-text-stroke: 2px var(--c-primary);
+            text-shadow: 0 0 20px var(--c-primary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: clamp(2px, 0.5vw, 5px);
+            text-align: center;
+        }
+
+        h2 {
+            font-size: clamp(1.35rem, 2.8vw, 2.2rem);
+            color: var(--c-accent);
+            text-shadow: 0 0 10px var(--c-accent);
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--c-primary);
+            border: 2px solid var(--c-primary);
+            padding: clamp(12px, 1.8vw, 15px) clamp(20px, 4vw, 40px);
+            font-size: clamp(1rem, 2.2vw, 1.5rem);
+            font-family: var(--font-main);
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px inset rgba(102, 252, 241, 0.2), 0 0 15px rgba(102, 252, 241, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: var(--c-primary);
+            color: var(--c-bg);
+            box-shadow: 0 0 30px var(--c-primary);
+            transform: scale(1.05);
+        }
+
+        .btn.accent {
+            color: var(--c-accent);
+            border-color: var(--c-accent);
+            box-shadow: 0 0 15px inset rgba(255, 0, 127, 0.2), 0 0 15px rgba(255, 0, 127, 0.2);
+        }
+
+        .btn.accent:hover {
+            background: var(--c-accent);
+            color: white;
+            box-shadow: 0 0 30px var(--c-accent);
+        }
+
+        /* 遊戲中 HUD */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            padding: clamp(14px, 2vw, 20px) clamp(16px, 4vw, 40px);
+            font-size: clamp(0.95rem, 2vw, 1.8rem);
+            text-shadow: 0 0 10px var(--c-primary);
+            gap: 20px;
+            flex-wrap: wrap;
+            width: min(100%, 1500px);
+            margin: 0 auto;
+        }
+
+        .hud-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: min(220px, 42vw);
+        }
+
+        .hud-panel.bot {
+            text-align: right;
+            text-shadow: 0 0 10px var(--c-accent);
+        }
+
+        .hud-meta {
+            font-size: 1rem;
+            color: #b9c3cf;
+            letter-spacing: 1px;
+        }
+
+        #progress-shell {
+            position: absolute;
+            left: clamp(12px, 4vw, 40px);
+            right: clamp(12px, 4vw, 40px);
+            bottom: clamp(48px, 6vw, 56px);
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.12);
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--c-primary), var(--c-accent));
+            box-shadow: 0 0 16px rgba(102, 252, 241, 0.6);
+            transition: width 0.08s linear;
+        }
+
+        #countdown-overlay {
+            font-size: clamp(3.2rem, 10vw, 6rem);
+            font-weight: 900;
+            color: var(--c-primary);
+            text-shadow: 0 0 30px var(--c-primary);
+            z-index: 12;
+        }
+
+        #combo-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            opacity: 0.5;
+        }
+
+        #combo-text {
+            font-size: clamp(2.8rem, 8vw, 5rem);
+            color: var(--c-accent);
+            text-shadow: 0 0 20px var(--c-accent);
+            font-weight: 900;
+        }
+
+        /* 選歌控制列 */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: min(100%, 520px);
+            background: linear-gradient(180deg, rgba(4,12,18,0.86), rgba(8,16,24,0.66));
+            padding: clamp(16px, 3vw, 22px);
+            border-radius: 18px;
+            border: 1px solid rgba(102,252,241,0.24);
+            margin-bottom: 20px;
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.06);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+
+        .input-group label {
+            margin-bottom: 5px;
+            color: var(--c-primary);
+        }
+
+        .input-group input, .input-group select {
+            background: var(--c-bg);
+            color: white;
+            border: 1px solid var(--c-secondary);
+            padding: 10px;
+            font-family: var(--font-main);
+            border-radius: 5px;
+            outline: none;
+        }
+
+        input[type="file"]::file-selector-button {
+            background: var(--c-primary);
+            color: var(--c-bg);
+            border: none;
+            padding: 5px 10px;
+            margin-right: 10px;
+            border-radius: 3px;
+            font-family: var(--font-main);
+            cursor: pointer;
+        }
+
+        /* 成績單 */
+        .result-stat {
+            font-size: clamp(1rem, 2.2vw, 1.5rem);
+            margin: 5px 0;
+            display: flex;
+            justify-content: space-between;
+            width: min(100%, 360px);
+            gap: 16px;
+        }
+
+        .leaderboard {
+            margin-top: 20px;
+            width: min(100%, 420px);
+            border: 1px solid rgba(102, 252, 241, 0.35);
+            border-radius: 14px;
+            padding: clamp(12px, 2.5vw, 16px);
+            background: rgba(0, 0, 0, 0.35);
+        }
+
+        .menu-subtitle {
+            max-width: 640px;
+            margin: 0 20px 28px;
+            color: #b8c5d2;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .tablet-shell {
+            width: min(100%, 1280px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .tablet-grid {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .tablet-main,
+        .tablet-side {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .tablet-side {
+            gap: 16px;
+        }
+
+        .panel-card {
+            width: 100%;
+            background: linear-gradient(180deg, rgba(4,12,18,0.82), rgba(8,16,24,0.6));
+            border: 1px solid rgba(102, 252, 241, 0.16);
+            border-radius: 20px;
+            padding: clamp(18px, 2.4vw, 26px);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        .action-row {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mode-note {
+            margin-top: 8px;
+            color: #91a5b7;
+            font-size: 0.82rem;
+            line-height: 1.5;
+        }
+
+        .leaderboard h3 {
+            margin: 0 0 12px;
+            color: var(--c-primary);
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+        }
+
+        .leaderboard-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .leaderboard-row:last-child {
+            border-bottom: none;
+        }
+        
+        #rank-display {
+            font-size: 6rem;
+            margin: 20px 0;
+            text-shadow: 0 0 30px;
+        }
+
+        /* 暫停按鈕 */
+        #pause-btn {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: auto;
+            padding: 5px 15px;
+            font-size: 1.2rem;
+        }
+
+        @media (max-width: 700px) {
+            h1 { font-size: 2.6rem; letter-spacing: 3px; }
+            h2 { font-size: 1.5rem; }
+            .hud-top { padding: 14px 18px; font-size: 1.05rem; }
+            .hud-panel { min-width: 0; }
+            .hud-meta { font-size: 0.78rem; }
+            #combo-text { font-size: 3.25rem; }
+            #progress-shell { left: 16px; right: 16px; bottom: 52px; }
+            .controls { width: 100%; }
+            .result-stat, .leaderboard { width: min(100%, 320px); }
+            #pause-btn { top: auto; bottom: 12px; left: auto; right: 14px; transform: none; font-size: 0.95rem; }
+        }
+
+        @media (min-width: 1100px) {
+            .controls { width: min(100%, 640px); }
+            .leaderboard { width: min(100%, 520px); }
+            .result-stat { width: min(100%, 420px); }
+        }
+
+        @media (min-width: 900px) and (orientation: landscape) {
+            .ui-layer {
+                padding: clamp(20px, 3vw, 40px) clamp(28px, 5vw, 64px);
+            }
+
+            .tablet-shell {
+                align-items: stretch;
+            }
+
+            .tablet-grid {
+                display: grid;
+                grid-template-columns: minmax(0, 1.5fr) minmax(320px, 0.9fr);
+                align-items: start;
+                gap: 28px;
+            }
+
+            .tablet-main,
+            .tablet-side {
+                align-items: stretch;
+            }
+
+            .controls {
+                width: 100%;
+                padding: 22px 24px;
+                margin-bottom: 0;
+            }
+
+            .leaderboard {
+                width: 100%;
+                margin-top: 0;
+            }
+
+            .result-stat {
+                width: 100%;
+            }
+
+            .hud-top {
+                padding-top: clamp(18px, 2vw, 28px);
+            }
+
+            .hud-panel {
+                min-width: min(320px, 30vw);
+            }
+
+            .panel-card {
+                padding: 24px 26px;
+            }
+
+            #combo-container {
+                top: 42%;
+            }
+
+            #progress-shell {
+                left: clamp(24px, 5vw, 64px);
+                right: clamp(24px, 5vw, 64px);
+                bottom: clamp(28px, 4vw, 48px);
+            }
+
+            #pause-btn {
+                top: 24px;
+                bottom: auto;
+                left: 50%;
+                right: auto;
+                transform: translateX(-50%);
+            }
+        }
+
+        @media (min-width: 1200px) {
+            h1 {
+                font-size: clamp(3rem, 4vw, 5.4rem);
+            }
+
+            .menu-subtitle {
+                max-width: 780px;
+                font-size: 1.05rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud" class="hidden">
+        <div class="hud-top">
+            <div class="hud-panel">
+                <div><span id="left-score-label">YOU</span>: <span id="score">0</span></div>
+                <div>HI-SCORE: <span id="hi-score">0</span></div>
+                <div class="hud-meta"><span id="left-meta-label">ACC</span>: <span id="accuracy">100.00%</span></div>
+            </div>
+            <div class="hud-panel bot">
+                <div><span id="right-score-label">BOT</span>: <span id="bot-score">0</span></div>
+                <div><span id="right-combo-label">BOT COMBO</span>: <span id="bot-combo">0</span></div>
+                <div class="hud-meta"><span id="right-meta-label">BOT LV</span>: <span id="bot-level-label">Rival</span></div>
+            </div>
+        </div>
+        <div id="combo-container">
+            <div id="combo-text">0</div>
+            <div style="font-size: 1.5rem; letter-spacing: 5px;">COMBO</div>
+        </div>
+        <div id="progress-shell"><div id="progress-bar"></div></div>
+        <button id="pause-btn" class="btn">|| PAUSE</button>
+    </div>
+
+    <div id="countdown-overlay" class="ui-layer hidden">3</div>
+
+    <div id="menu-start" class="ui-layer">
+        <h1>Neon Beats</h1>
+        <p class="menu-subtitle">霓虹節奏對戰版。單人、Bot 對戰、本機雙人都能玩，成績會保存在裝置裡，離線也可以打。</p>
+        <button class="btn" onclick="Game.showSelectScreen()">Start Game</button>
+    </div>
+
+    <div id="menu-select" class="ui-layer hidden">
+        <h2>TRACK SELECT</h2>
+        <div class="tablet-shell">
+            <div class="tablet-grid">
+                <div class="tablet-main">
+                    <div class="controls panel-card">
+                        <div class="input-group">
+                            <label>Difficulty / 難度</label>
+                            <select id="diff-select">
+                                <option value="easy">Easy (Speed: 1x)</option>
+                                <option value="normal" selected>Normal (Speed: 1.5x)</option>
+                                <option value="hard">Hard (Speed: 2x)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="input-group">
+                            <label>Mode / 遊玩模式</label>
+                            <select id="mode-select">
+                                <option value="solo">Solo Run</option>
+                                <option value="bot" selected>Bot Battle</option>
+                                <option value="versus">Local VS Friend</option>
+                            </select>
+                            <div class="mode-note">雙人模式鍵位：P1 `A/S`，P2 `K/L`。手機可直接各按自己的 lane。</div>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Track / 預設歌曲</label>
+                            <select id="track-select">
+                                <option value="bundled" selected>Midnight City Echo</option>
+                                <option value="pulsegrid">Pulse Grid 128</option>
+                                <option value="skyline">Skyline Rush 144</option>
+                                <option value="overdrive">Overdrive Metro 168</option>
+                                <option value="custom">Custom Upload</option>
+                            </select>
+                        </div>
+
+                        <div class="input-group">
+                            <label>Custom Music / 自訂音樂 (MP3)</label>
+                            <input type="file" id="audio-upload" accept="audio/*">
+                        </div>
+
+                        <div class="input-group">
+                            <label>Track BPM / 歌曲 BPM (影響生成節拍)</label>
+                            <input type="number" id="bpm-input" value="120" min="60" max="250">
+                        </div>
+                        <div class="input-group">
+                            <label>Bot Difficulty / 對手機器人</label>
+                            <select id="bot-diff-select">
+                                <option value="rookie">Rookie</option>
+                                <option value="rival" selected>Rival</option>
+                                <option value="legend">Legend</option>
+                            </select>
+                        </div>
+                        <small style="color: #888; font-size: 0.8rem;">* 內建曲目可直接離線玩；自訂上傳仍然可用。</small>
+                    </div>
+                </div>
+
+                <div class="tablet-side">
+                    <div class="leaderboard panel-card">
+                        <h3>LOCAL TOP 10</h3>
+                        <div id="leaderboard-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <button class="btn accent" onclick="Game.showStartScreen()">Back</button>
+                <button class="btn" onclick="Game.start()">PLAY NOW</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="menu-pause" class="ui-layer hidden">
+        <h2>PAUSED</h2>
+        <button class="btn" onclick="Game.resume()">Resume</button>
+        <button class="btn accent" onclick="Game.quit()">Quit to Menu</button>
+    </div>
+
+    <div id="menu-results" class="ui-layer hidden">
+        <h2>TRACK CLEARED</h2>
+        <div class="tablet-shell">
+            <div class="tablet-grid">
+                <div class="tablet-main">
+                    <div class="panel-card">
+                        <div id="rank-display">S</div>
+                        
+                        <div class="result-stat"><span>Score:</span> <span id="res-score">0</span></div>
+                        <div class="result-stat"><span>Max Combo:</span> <span id="res-combo">0</span></div>
+                        <div class="result-stat" style="color: var(--c-primary);"><span>Perfect:</span> <span id="res-perfect">0</span></div>
+                        <div class="result-stat" style="color: var(--c-good);"><span>Good:</span> <span id="res-good">0</span></div>
+                        <div class="result-stat" style="color: var(--c-miss);"><span>Miss:</span> <span id="res-miss">0</span></div>
+                        <div class="result-stat"><span>Accuracy:</span> <span id="res-accuracy">100.00%</span></div>
+                        <div class="result-stat"><span id="res-opponent-score-label">Bot Score:</span> <span id="res-bot-score">0</span></div>
+                        <div class="result-stat"><span id="res-opponent-combo-label">Bot Max Combo:</span> <span id="res-bot-combo">0</span></div>
+                        <div class="result-stat"><span id="res-opponent-acc-label">Bot Accuracy:</span> <span id="res-bot-accuracy">100.00%</span></div>
+                        <div class="result-stat"><span>Winner:</span> <span id="res-winner">YOU</span></div>
+                    </div>
+                </div>
+
+                <div class="tablet-side">
+                    <div class="leaderboard panel-card">
+                        <h3>BEST RUNS</h3>
+                        <div id="results-leaderboard-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-row" style="margin-top: 10px;">
+                <button class="btn" onclick="Game.showSelectScreen()">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * Neon Beats - Core Engine
+ * 包含：音效系統、圖形渲染、碰撞判定、遊戲循環
+ */
+
+// ==========================================
+// 1. 全域設定與狀態 (Config & State)
+// ==========================================
+const CONFIG = {
+    keys: ['d', 'f', 'j', 'k'],
+    colors: ['#00ffff', '#ff007f', '#ff007f', '#00ffff'],
+    laneCount: 4,
+    hitYOffset: 120, // 判定線距離底部的距離
+    noteHeight: 20,
+    perfectWindow: 0.08, // 秒
+    goodWindow: 0.15, // 秒
+    baseSpeed: 500, // 像素/秒 (Easy)
+};
+
+const STATUS = {
+    START: 'START',
+    SELECT: 'SELECT',
+    PLAYING: 'PLAYING',
+    PAUSED: 'PAUSED',
+    RESULTS: 'RESULTS'
+};
+
+const FX_COLORS = {
+    perfect: '#66fcf1',
+    good: '#39ff14',
+    miss: '#ff3333'
+};
+
+const BOT_PROFILES = {
+    rookie: { label: 'Rookie', perfect: 0.45, good: 0.4 },
+    rival: { label: 'Rival', perfect: 0.72, good: 0.22 },
+    legend: { label: 'Legend', perfect: 0.9, good: 0.08 }
+};
+
+const TRACKS = {
+    bundled: {
+        label: 'Midnight City Echo',
+        src: '957952_M83---Midnight-City-Echori.mp3',
+        bpm: 126,
+        customAudio: true
+    },
+    pulsegrid: {
+        label: 'Pulse Grid 128',
+        bpm: 128,
+        customAudio: false
+    },
+    skyline: {
+        label: 'Skyline Rush 144',
+        bpm: 144,
+        customAudio: false
+    },
+    overdrive: {
+        label: 'Overdrive Metro 168',
+        bpm: 168,
+        customAudio: false
+    }
+};
+
+const STATE = {
+    status: STATUS.START,
+    mode: 'bot',
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    stats: { perfect: 0, good: 0, miss: 0 },
+    bot: {
+        level: 'rival',
+        score: 0,
+        combo: 0,
+        maxCombo: 0,
+        stats: { perfect: 0, good: 0, miss: 0 },
+        noteIndex: 0
+    },
+    speedMult: 1.5,
+    currentTime: 0,
+    isPlaying: false,
+    flashAlpha: 0,
+    trackKey: 'bundled'
+};
+
+function clamp(value, min, max) {
+    return Math.min(Math.max(value, min), max);
+}
+
+function sanitizeBpm(value) {
+    const parsed = Number.parseInt(value, 10);
+    if (!Number.isFinite(parsed)) return 120;
+    return clamp(parsed, 60, 250);
+}
+
+function createRng(seed) {
+    let state = seed >>> 0;
+    return () => {
+        state = (1664525 * state + 1013904223) >>> 0;
+        return state / 0x100000000;
+    };
+}
+
+function computeAccuracy(stats) {
+    const total = stats.perfect + stats.good + stats.miss;
+    if (total === 0) return 100;
+    return ((stats.perfect * 100 + stats.good * 65) / (total * 100)) * 100;
+}
+
+// ==========================================
+// 2. 音效系統 (Audio System - Web Audio API & HTML Audio)
+// ==========================================
+const AudioSys = {
+    ctx: new (window.AudioContext || window.webkitAudioContext)(),
+    htmlAudio: new Audio(),
+    hasCustomAudio: false,
+    virtualTime: 0,
+    lastTick: 0,
+    objectUrl: null,
+    selectedTrack: 'bundled',
+
+    init() {
+        this.htmlAudio.preload = 'auto';
+        this.htmlAudio.addEventListener('ended', () => {
+            if (STATE.status === STATUS.PLAYING) {
+                STATE.isPlaying = false;
+            }
+        });
+
+        // 綁定檔案上傳事件
+        document.getElementById('audio-upload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                this.selectedTrack = 'custom';
+                if (this.objectUrl) {
+                    URL.revokeObjectURL(this.objectUrl);
+                    this.objectUrl = null;
+                }
+                const url = URL.createObjectURL(file);
+                this.objectUrl = url;
+                this.htmlAudio.src = url;
+                this.hasCustomAudio = true;
+                this.htmlAudio.load();
+            } else {
+                this.stop();
+                this.hasCustomAudio = false;
+            }
+        });
+
+        document.getElementById('track-select').addEventListener('change', (e) => {
+            const trackKey = e.target.value;
+            this.selectedTrack = trackKey;
+            STATE.trackKey = trackKey;
+            const upload = document.getElementById('audio-upload');
+            upload.disabled = trackKey !== 'custom';
+
+            const preset = TRACKS[trackKey];
+            if (preset) {
+                document.getElementById('bpm-input').value = String(preset.bpm);
+                this.useTrack(trackKey);
+                return;
+            }
+
+            if (trackKey === 'custom') return;
+            this.clearTrack();
+        });
+
+        this.useTrack('bundled');
+        document.getElementById('audio-upload').disabled = true;
+    },
+
+    useTrack(trackKey) {
+        const track = TRACKS[trackKey];
+        if (!track) {
+            this.clearTrack();
+            return;
+        }
+        this.clearObjectUrl();
+        this.selectedTrack = trackKey;
+        STATE.trackKey = trackKey;
+        if (track.customAudio) {
+            this.htmlAudio.src = track.src;
+            this.hasCustomAudio = true;
+            this.htmlAudio.load();
+        } else {
+            this.clearTrack();
+        }
+    },
+
+    clearObjectUrl() {
+        if (this.objectUrl) {
+            URL.revokeObjectURL(this.objectUrl);
+            this.objectUrl = null;
+        }
+    },
+
+    clearTrack() {
+        this.clearObjectUrl();
+        this.stop();
+        this.htmlAudio.removeAttribute('src');
+        this.htmlAudio.load();
+        this.hasCustomAudio = false;
+    },
+
+    playHitSound(type) {
+        if(this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+        }
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'perfect') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1200, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(600, this.ctx.currentTime + 0.1);
+        } else {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, this.ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(200, this.ctx.currentTime + 0.1);
+        }
+
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.1);
+    },
+
+    start() {
+        this.stop();
+        if (this.hasCustomAudio) {
+            this.htmlAudio.currentTime = 0;
+            this.lastTick = performance.now();
+            this.htmlAudio.play().catch(() => {
+                this.hasCustomAudio = false;
+                this.virtualTime = 0;
+                this.lastTick = performance.now();
+            });
+        } else {
+            this.virtualTime = 0;
+            this.lastTick = performance.now();
+        }
+    },
+
+    pause() {
+        if (this.hasCustomAudio) this.htmlAudio.pause();
+    },
+
+    resume() {
+        if (this.hasCustomAudio) {
+            this.lastTick = performance.now();
+            this.htmlAudio.play().catch(() => {
+                this.hasCustomAudio = false;
+                this.virtualTime = this.htmlAudio.currentTime || this.virtualTime;
+                this.lastTick = performance.now();
+            });
+        }
+        else this.lastTick = performance.now();
+    },
+
+    stop() {
+        this.htmlAudio.pause();
+        this.htmlAudio.currentTime = 0;
+        this.virtualTime = 0;
+        this.lastTick = performance.now();
+    },
+
+    getTime() {
+        if (this.hasCustomAudio) {
+            return this.htmlAudio.currentTime;
+        } else {
+            if (STATE.isPlaying) {
+                let now = performance.now();
+                this.virtualTime += (now - this.lastTick) / 1000;
+                this.lastTick = now;
+            }
+            return this.virtualTime;
+        }
+    }
+};
+
+// ==========================================
+// 3. 譜面生成器 (Map Generator)
+// ==========================================
+const MapManager = {
+    notes: [],
+    duration: 60, // 預設 60 秒
+
+    generate(bpm, difficulty) {
+        this.notes = [];
+        const rand = createRng((bpm * 4099) ^ difficulty.length ^ 0x9e3779b9);
+        const beatInterval = 60 / bpm;
+        let totalTime = AudioSys.hasCustomAudio && AudioSys.htmlAudio.duration ? AudioSys.htmlAudio.duration : this.duration;
+        
+        // 避免歌曲載入未完成時 NaN
+        if (isNaN(totalTime) || totalTime === 0) totalTime = 60;
+
+        // 隨機演算法生成 Notes
+        for (let t = 2; t < totalTime - 2; t += beatInterval) {
+            // 主拍子一定有 Note
+            let numNotes = rand() > 0.7 ? 2 : 1; 
+            let usedLanes = [];
+            for(let i=0; i<numNotes; i++) {
+                let lane;
+                do { lane = Math.floor(rand() * CONFIG.laneCount); } while (usedLanes.includes(lane));
+                usedLanes.push(lane);
+                this.notes.push({ lane, hitTime: t, active: true, type: 'normal' });
+            }
+
+            // 難度附加：反拍子 (Half-beats)
+            if ((difficulty === 'normal' && rand() > 0.6) || 
+                (difficulty === 'hard' && rand() > 0.3)) {
+                let lane = Math.floor(rand() * CONFIG.laneCount);
+                this.notes.push({ lane, hitTime: t + beatInterval/2, active: true, type: 'normal' });
+            }
+        }
+        // 確保依照時間排序
+        this.notes.sort((a, b) => a.hitTime - b.hitTime);
+    }
+};
+
+// ==========================================
+// 4. 圖形與渲染器 (Renderer)
+// ==========================================
+const RenderSys = {
+    canvas: document.getElementById('game-canvas'),
+    ctx: null,
+    width: 0,
+    height: 0,
+    laneWidth: 0,
+    offsetX: 0,
+    particles: [],
+    floatingTexts: [],
+    laneGlow: [0, 0, 0, 0], // 記錄軌道點擊發光時間
+    hitBursts: [],
+
+    init() {
+        this.ctx = this.canvas.getContext('2d', { alpha: false }); // 優化效能
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 120));
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => this.resize());
+        }
+    },
+
+    resetEffects() {
+        this.particles = [];
+        this.floatingTexts = [];
+        this.laneGlow = [0, 0, 0, 0];
+        this.hitBursts = [];
+        STATE.flashAlpha = 0;
+    },
+
+    drawRoundedRect(x, y, w, h, r) {
+        if (typeof this.ctx.roundRect === 'function') {
+            this.ctx.beginPath();
+            this.ctx.roundRect(x, y, w, h, r);
+            return;
+        }
+
+        const radius = Math.min(r, w / 2, h / 2);
+        this.ctx.beginPath();
+        this.ctx.moveTo(x + radius, y);
+        this.ctx.lineTo(x + w - radius, y);
+        this.ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        this.ctx.lineTo(x + w, y + h - radius);
+        this.ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        this.ctx.lineTo(x + radius, y + h);
+        this.ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        this.ctx.lineTo(x, y + radius);
+        this.ctx.quadraticCurveTo(x, y, x + radius, y);
+    },
+
+    resize() {
+        const viewportWidth = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+        const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        this.width = Math.max(320, Math.floor(viewportWidth));
+        this.height = Math.max(480, Math.floor(viewportHeight));
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+        
+        // 讓遊戲區域真正跟螢幕尺寸改變，不再鎖死在 100px 寬軌道
+        const isTabletLandscape = this.width >= 900 && this.width > this.height;
+        const sidePaddingRatio = isTabletLandscape ? 0.08 : 0.04;
+        const horizontalPadding = Math.max(12, Math.floor(this.width * sidePaddingRatio));
+        const usableWidth = Math.max(240, this.width - horizontalPadding * 2);
+        this.laneWidth = usableWidth / CONFIG.laneCount;
+        this.offsetX = (this.width - usableWidth) / 2;
+    },
+
+    spawnParticles(x, y, color) {
+        for(let i=0; i<15; i++) {
+            this.particles.push({
+                x: x,
+                y: y,
+                vx: (Math.random() - 0.5) * 10,
+                vy: (Math.random() - 0.5) * 10 - 2,
+                life: 1.0,
+                color: color,
+                size: Math.random() * 4 + 2
+            });
+        }
+    },
+
+    spawnBurst(laneIndex, color) {
+        this.hitBursts.push({
+            laneIndex,
+            life: 1,
+            color
+        });
+    },
+
+    spawnText(text, color) {
+        this.floatingTexts.push({
+            text: text,
+            y: this.height - CONFIG.hitYOffset - 50,
+            life: 1.0,
+            color: color
+        });
+    },
+
+    draw() {
+        // 清除背景 (帶有殘影效果)
+        const backgroundPulse = 0.08 + Math.min(STATE.combo, 40) * 0.004;
+        const bgGradient = this.ctx.createLinearGradient(0, 0, this.width, this.height);
+        bgGradient.addColorStop(0, `rgba(16,24,34,${0.96})`);
+        bgGradient.addColorStop(0.5, `rgba(11,12,16,1)`);
+        bgGradient.addColorStop(1, `rgba(32,12,28,${0.92 + backgroundPulse})`);
+        this.ctx.fillStyle = bgGradient;
+        this.ctx.fillRect(0, 0, this.width, this.height);
+
+        const targetY = this.height - CONFIG.hitYOffset;
+        const currentSpeed = CONFIG.baseSpeed * STATE.speedMult;
+
+        // 1. 畫軌道與判定區
+        for (let i = 0; i < 4; i++) {
+            let x = this.offsetX + i * this.laneWidth;
+            
+            // 軌道分隔線
+            this.ctx.strokeStyle = '#1f2833';
+            this.ctx.lineWidth = 1;
+            this.ctx.beginPath();
+            this.ctx.moveTo(x, 0);
+            this.ctx.lineTo(x, this.height);
+            this.ctx.stroke();
+
+            // 軌道底部漸層發光 (點擊時)
+            if (this.laneGlow[i] > 0) {
+                let gradient = this.ctx.createLinearGradient(0, targetY, 0, this.height);
+                gradient.addColorStop(0, `${CONFIG.colors[i]}${Math.floor(this.laneGlow[i]*255).toString(16).padStart(2,'0')}`);
+                gradient.addColorStop(1, 'transparent');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(x, targetY, this.laneWidth, this.height - targetY);
+                this.laneGlow[i] -= 0.05; // 衰減
+                if (this.laneGlow[i] < 0) this.laneGlow[i] = 0;
+            }
+
+            for (let j = this.hitBursts.length - 1; j >= 0; j--) {
+                const burst = this.hitBursts[j];
+                if (burst.laneIndex !== i) continue;
+                const alpha = burst.life * 0.45;
+                this.ctx.globalAlpha = alpha;
+                this.ctx.strokeStyle = burst.color;
+                this.ctx.lineWidth = 4;
+                this.ctx.beginPath();
+                this.ctx.arc(x + this.laneWidth / 2, targetY, 18 + (1 - burst.life) * 46, 0, Math.PI * 2);
+                this.ctx.stroke();
+                this.ctx.globalAlpha = 1;
+            }
+
+            // 判定框
+            this.ctx.strokeStyle = CONFIG.colors[i];
+            this.ctx.lineWidth = 3;
+            this.ctx.strokeRect(x + 5, targetY - 10, this.laneWidth - 10, 20);
+            
+            // 鍵盤提示字 (僅限大螢幕)
+            if (this.width > 600) {
+                this.ctx.fillStyle = 'rgba(255,255,255,0.3)';
+                this.ctx.font = '20px Orbitron';
+                this.ctx.fillText(CONFIG.keys[i].toUpperCase(), x + this.laneWidth/2 - 10, targetY + 40);
+            }
+        }
+
+        // 2. 畫 Notes
+        this.ctx.shadowBlur = 10;
+        for (let note of MapManager.notes) {
+            if (!note.active) continue;
+
+            let timeDiff = note.hitTime - STATE.currentTime;
+            let noteY = targetY - (timeDiff * currentSpeed);
+
+            // 只繪製畫面內的
+            if (noteY > -50 && noteY < this.height + 50) {
+                let x = this.offsetX + note.lane * this.laneWidth;
+                
+                this.ctx.fillStyle = '#fff';
+                this.ctx.shadowColor = CONFIG.colors[note.lane];
+                
+                // 畫圓角矩形 Note
+                this.drawRoundedRect(x + 5, noteY - CONFIG.noteHeight/2, this.laneWidth - 10, CONFIG.noteHeight, 10);
+                this.ctx.fill();
+            }
+        }
+        this.ctx.shadowBlur = 0; // 重置陰影避免影響效能
+
+        // 3. 畫粒子
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            let p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.02;
+
+            if (p.life <= 0) {
+                this.particles.splice(i, 1);
+            } else {
+                this.ctx.globalAlpha = p.life;
+                this.ctx.fillStyle = p.color;
+                this.ctx.beginPath();
+                this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+        }
+        this.ctx.globalAlpha = 1.0;
+
+        // 4. 畫浮動文字 (Perfect/Good/Miss)
+        this.ctx.textAlign = 'center';
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            let ft = this.floatingTexts[i];
+            ft.y -= 1;
+            ft.life -= 0.02;
+
+            if (ft.life <= 0) {
+                this.floatingTexts.splice(i, 1);
+            } else {
+                this.ctx.globalAlpha = ft.life;
+                this.ctx.fillStyle = ft.color;
+                this.ctx.font = 'bold 30px Orbitron';
+                this.ctx.shadowBlur = 10;
+                this.ctx.shadowColor = ft.color;
+                this.ctx.fillText(ft.text, this.width / 2, ft.y);
+            }
+        }
+        this.ctx.shadowBlur = 0;
+        this.ctx.globalAlpha = 1.0;
+        this.ctx.textAlign = 'left'; // 重置
+
+        for (let i = this.hitBursts.length - 1; i >= 0; i--) {
+            this.hitBursts[i].life -= 0.06;
+            if (this.hitBursts[i].life <= 0) {
+                this.hitBursts.splice(i, 1);
+            }
+        }
+
+        if (STATE.flashAlpha > 0) {
+            this.ctx.fillStyle = `rgba(255,255,255,${STATE.flashAlpha})`;
+            this.ctx.fillRect(0, 0, this.width, this.height);
+            STATE.flashAlpha = Math.max(0, STATE.flashAlpha - 0.03);
+        }
+    }
+};
+
+// ==========================================
+// 5. 遊戲主控制器 (Game Controller)
+// ==========================================
+const Game = {
+    loopId: null,
+    botRand: createRng(0x12345678),
+    countdownTimer: null,
+    wakeLock: null,
+
+    setStatus(nextStatus) {
+        STATE.status = nextStatus;
+        STATE.isPlaying = nextStatus === STATUS.PLAYING;
+    },
+
+    resetBot() {
+        STATE.bot.score = 0;
+        STATE.bot.combo = 0;
+        STATE.bot.maxCombo = 0;
+        STATE.bot.stats = { perfect: 0, good: 0, miss: 0 };
+        STATE.bot.noteIndex = 0;
+        this.botRand = createRng((MapManager.notes.length + 1) * 2654435761);
+    },
+
+    getBotProfile() {
+        return BOT_PROFILES[STATE.bot.level] || BOT_PROFILES.rival;
+    },
+
+    getTrackLabel() {
+        const preset = TRACKS[STATE.trackKey];
+        if (preset) return preset.label;
+        if (AudioSys.selectedTrack === 'custom') return 'Custom Upload';
+        return 'Drum Mode';
+    },
+
+    getRightPanelName() {
+        return STATE.mode === 'versus' ? 'P2' : 'BOT';
+    },
+
+    getLaneOwner(laneIndex) {
+        if (STATE.mode !== 'versus') return 'player';
+        return laneIndex < 2 ? 'player' : 'bot';
+    },
+
+    registerBotHit(type) {
+        if (type === 'perfect') {
+            STATE.bot.stats.perfect++;
+            STATE.bot.combo++;
+            STATE.bot.score += 100 * (1 + Math.floor(STATE.bot.combo / 10) * 0.1);
+        } else if (type === 'good') {
+            STATE.bot.stats.good++;
+            STATE.bot.combo++;
+            STATE.bot.score += 50 * (1 + Math.floor(STATE.bot.combo / 10) * 0.1);
+        } else {
+            STATE.bot.stats.miss++;
+            STATE.bot.combo = 0;
+        }
+
+        if (STATE.bot.combo > STATE.bot.maxCombo) {
+            STATE.bot.maxCombo = STATE.bot.combo;
+        }
+    },
+
+    updateBot() {
+        const profile = this.getBotProfile();
+        while (STATE.bot.noteIndex < MapManager.notes.length) {
+            const note = MapManager.notes[STATE.bot.noteIndex];
+            if (STATE.currentTime < note.hitTime) break;
+
+            const roll = this.botRand();
+            if (roll < profile.perfect) this.registerBotHit('perfect');
+            else if (roll < profile.perfect + profile.good) this.registerBotHit('good');
+            else this.registerBotHit('miss');
+
+            STATE.bot.noteIndex++;
+        }
+    },
+
+    startCountdown(onDone) {
+        const overlay = document.getElementById('countdown-overlay');
+        const steps = ['3', '2', '1', 'GO'];
+        let index = 0;
+
+        if (this.countdownTimer) {
+            clearInterval(this.countdownTimer);
+            this.countdownTimer = null;
+        }
+
+        overlay.textContent = steps[index];
+        overlay.classList.remove('hidden');
+
+        this.countdownTimer = setInterval(() => {
+            index++;
+            if (index >= steps.length) {
+                clearInterval(this.countdownTimer);
+                this.countdownTimer = null;
+                overlay.classList.add('hidden');
+                onDone();
+                return;
+            }
+            overlay.textContent = steps[index];
+        }, 600);
+    },
+
+    async enterImmersiveMode() {
+        try {
+            if (document.fullscreenElement == null && document.documentElement.requestFullscreen) {
+                await document.documentElement.requestFullscreen();
+            }
+        } catch (err) {
+            console.warn('Fullscreen request failed:', err);
+        }
+
+        try {
+            if (screen.orientation && screen.orientation.lock) {
+                await screen.orientation.lock('portrait');
+            }
+        } catch (err) {
+            console.warn('Orientation lock failed:', err);
+        }
+
+        try {
+            if ('wakeLock' in navigator) {
+                this.wakeLock = await navigator.wakeLock.request('screen');
+            }
+        } catch (err) {
+            console.warn('Wake lock failed:', err);
+        }
+    },
+
+    async releaseWakeLock() {
+        try {
+            if (this.wakeLock) {
+                await this.wakeLock.release();
+                this.wakeLock = null;
+            }
+        } catch (err) {
+            console.warn('Wake lock release failed:', err);
+        }
+    },
+
+    renderLeaderboard(targetId) {
+        const host = document.getElementById(targetId);
+        if (!host) return;
+
+        let rows = [];
+        try {
+            rows = JSON.parse(localStorage.getItem('neonbeats_runs') || '[]');
+        } catch (err) {
+            rows = [];
+        }
+
+        if (!Array.isArray(rows) || rows.length === 0) {
+            host.innerHTML = '<div class="leaderboard-row"><span>No runs yet</span><span>Play one</span></div>';
+            return;
+        }
+
+        host.innerHTML = rows.map((row, index) =>
+            `<div class="leaderboard-row"><span>#${index + 1} ${row.track} [${row.mode || 'solo'}]</span><span>${row.score} / ${row.rank}</span></div>`
+        ).join('');
+    },
+
+    init() {
+        AudioSys.init();
+        RenderSys.init();
+        this.loadHighScore();
+        this.bindInput();
+        this.renderLeaderboard('leaderboard-list');
+        this.renderLeaderboard('results-leaderboard-list');
+        
+        // HUD 暫停按鈕
+        document.getElementById('pause-btn').addEventListener('click', () => {
+            if(STATE.status === STATUS.PLAYING) this.pause();
+        });
+    },
+
+    // 畫面切換
+    hideAllScreens() {
+        document.querySelectorAll('.ui-layer').forEach(el => el.classList.add('hidden'));
+    },
+    showStartScreen() {
+        this.hideAllScreens();
+        document.getElementById('menu-start').classList.remove('hidden');
+        this.setStatus(STATUS.START);
+    },
+    showSelectScreen() {
+        if (STATE.status === STATUS.PLAYING || STATE.status === STATUS.PAUSED) {
+            this.quit();
+        }
+        this.hideAllScreens();
+        document.getElementById('menu-select').classList.remove('hidden');
+        this.setStatus(STATUS.SELECT);
+        this.renderLeaderboard('leaderboard-list');
+        
+        // 初始化 AudioContext 需經由使用者互動
+        if(AudioSys.ctx.state === 'suspended') AudioSys.ctx.resume().catch(() => {});
+    },
+
+    // 遊戲流程
+    start() {
+        if (STATE.status === STATUS.PLAYING) return;
+
+        this.hideAllScreens();
+        
+        // 讀取設定
+        const diff = document.getElementById('diff-select').value;
+        const mode = document.getElementById('mode-select').value;
+        const botLevel = document.getElementById('bot-diff-select').value;
+        const trackMode = document.getElementById('track-select').value;
+        const bpmInput = document.getElementById('bpm-input');
+        const selectedPreset = TRACKS[trackMode];
+        const bpm = sanitizeBpm(selectedPreset ? selectedPreset.bpm : bpmInput.value);
+        bpmInput.value = String(bpm);
+        STATE.speedMult = diff === 'easy' ? 1.0 : (diff === 'normal' ? 1.5 : 2.0);
+        STATE.mode = mode;
+        STATE.bot.level = BOT_PROFILES[botLevel] ? botLevel : 'rival';
+        AudioSys.selectedTrack = trackMode;
+        if (TRACKS[trackMode]) AudioSys.useTrack(trackMode);
+        
+        // 重置狀態
+        STATE.score = 0;
+        STATE.combo = 0;
+        STATE.maxCombo = 0;
+        STATE.stats = { perfect: 0, good: 0, miss: 0 };
+        // 產生譜面
+        MapManager.generate(bpm, diff);
+        this.resetBot();
+        STATE.currentTime = 0;
+        RenderSys.resetEffects();
+        this.setStatus(STATUS.PAUSED);
+        this.updateHUD();
+        document.getElementById('hud').classList.remove('hidden');
+
+        if (this.loopId) cancelAnimationFrame(this.loopId);
+        this.loopId = null;
+        this.enterImmersiveMode();
+        this.startCountdown(() => {
+            this.setStatus(STATUS.PLAYING);
+            AudioSys.start();
+            this.loop();
+        });
+    },
+
+    pause() {
+        if (STATE.status !== STATUS.PLAYING) return;
+        this.setStatus(STATUS.PAUSED);
+        AudioSys.pause();
+        if (this.loopId) {
+            cancelAnimationFrame(this.loopId);
+            this.loopId = null;
+        }
+        document.getElementById('menu-pause').classList.remove('hidden');
+    },
+
+    resume() {
+        if (STATE.status !== STATUS.PAUSED) return;
+        document.getElementById('menu-pause').classList.add('hidden');
+        this.setStatus(STATUS.PLAYING);
+        AudioSys.resume();
+        this.loop();
+    },
+
+    quit() {
+        this.setStatus(STATUS.SELECT);
+        AudioSys.stop();
+        this.releaseWakeLock();
+        if (this.countdownTimer) {
+            clearInterval(this.countdownTimer);
+            this.countdownTimer = null;
+        }
+        if (this.loopId) {
+            cancelAnimationFrame(this.loopId);
+            this.loopId = null;
+        }
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('menu-pause').classList.add('hidden');
+        document.getElementById('countdown-overlay').classList.add('hidden');
+        this.hideAllScreens();
+        document.getElementById('menu-select').classList.remove('hidden');
+    },
+
+    endGame() {
+        if (STATE.status === STATUS.RESULTS) return;
+        this.setStatus(STATUS.RESULTS);
+        this.releaseWakeLock();
+        if (this.loopId) {
+            cancelAnimationFrame(this.loopId);
+            this.loopId = null;
+        }
+        document.getElementById('hud').classList.add('hidden');
+        document.getElementById('countdown-overlay').classList.add('hidden');
+        document.getElementById('menu-results').classList.remove('hidden');
+        
+        // 結算分數
+        document.getElementById('res-score').innerText = STATE.score;
+        document.getElementById('res-combo').innerText = STATE.maxCombo;
+        document.getElementById('res-perfect').innerText = STATE.stats.perfect;
+        document.getElementById('res-good').innerText = STATE.stats.good;
+        document.getElementById('res-miss').innerText = STATE.stats.miss;
+        document.getElementById('res-accuracy').innerText = `${computeAccuracy(STATE.stats).toFixed(2)}%`;
+        document.getElementById('res-opponent-score-label').innerText = `${this.getRightPanelName()} Score:`;
+        document.getElementById('res-opponent-combo-label').innerText = `${this.getRightPanelName()} Max Combo:`;
+        document.getElementById('res-opponent-acc-label').innerText = `${this.getRightPanelName()} Accuracy:`;
+        document.getElementById('res-bot-score').innerText = Math.floor(STATE.bot.score);
+        document.getElementById('res-bot-combo').innerText = STATE.bot.maxCombo;
+        document.getElementById('res-bot-accuracy').innerText = `${computeAccuracy(STATE.bot.stats).toFixed(2)}%`;
+        document.getElementById('res-winner').innerText = STATE.score >= STATE.bot.score ? (STATE.mode === 'versus' ? 'P1' : 'YOU') : this.getRightPanelName();
+
+        // 評級 (S, A, B, C, D)
+        const totalNotes = STATE.stats.perfect + STATE.stats.good + STATE.stats.miss;
+        const acc = totalNotes === 0 ? 0 : (STATE.stats.perfect * 100 + STATE.stats.good * 50) / (totalNotes * 100);
+        let rank = 'D';
+        let rankColor = 'gray';
+        if (acc >= 0.95) { rank = 'S'; rankColor = 'gold'; }
+        else if (acc >= 0.85) { rank = 'A'; rankColor = 'var(--c-good)'; }
+        else if (acc >= 0.70) { rank = 'B'; rankColor = 'var(--c-primary)'; }
+        else if (acc >= 0.50) { rank = 'C'; rankColor = 'orange'; }
+
+        const rDisp = document.getElementById('rank-display');
+        rDisp.innerText = rank;
+        rDisp.style.color = rankColor;
+        rDisp.style.textShadow = `0 0 30px ${rankColor}`;
+
+        this.saveHighScore();
+        this.saveRunHistory(rank);
+        this.renderLeaderboard('results-leaderboard-list');
+    },
+
+    // 核心循環
+    loop() {
+        if (!STATE.isPlaying) return;
+
+        STATE.currentTime = AudioSys.getTime();
+        if (!Number.isFinite(STATE.currentTime)) {
+            this.endGame();
+            return;
+        }
+        if (STATE.mode === 'bot') {
+            this.updateBot();
+        }
+
+        // 檢查是否有 Missed 的音符
+        let activeNotesCount = 0;
+        for (let note of MapManager.notes) {
+            if (!note.active) continue;
+            activeNotesCount++;
+
+            // 如果音符掉落超過判定區且未被擊中 (Miss)
+            if (STATE.currentTime - note.hitTime > CONFIG.goodWindow) {
+                note.active = false;
+                this.registerHit('miss', note.lane, this.getLaneOwner(note.lane));
+            }
+        }
+
+        // 結束條件：所有音符都處理完，且音樂播放完畢(或超出時間)
+        const lastNote = MapManager.notes[MapManager.notes.length - 1];
+        if (activeNotesCount === 0 && (!lastNote || STATE.currentTime > lastNote.hitTime + 2)) {
+            this.endGame();
+            return;
+        }
+
+        this.updateHUD();
+
+        // 渲染畫面
+        RenderSys.draw();
+
+        this.loopId = requestAnimationFrame(() => this.loop());
+    },
+
+    // 玩家輸入處理 (軌道 0~3)
+    handleInput(laneIndex, actor = 'player') {
+        if (STATE.status !== STATUS.PLAYING) return;
+        if (!Number.isInteger(laneIndex) || laneIndex < 0 || laneIndex >= CONFIG.laneCount) return;
+        if (STATE.mode === 'versus' && this.getLaneOwner(laneIndex) !== actor) return;
+
+        // 點擊特效
+        RenderSys.laneGlow[laneIndex] = 1.0;
+
+        // 尋找該軌道中最接近判定線的 Active Note
+        let targetNote = null;
+        for (let note of MapManager.notes) {
+            if (note.active && note.lane === laneIndex) {
+                if (!targetNote || note.hitTime < targetNote.hitTime) {
+                    targetNote = note;
+                }
+            }
+        }
+
+        if (targetNote) {
+            let diff = Math.abs(targetNote.hitTime - STATE.currentTime);
+            
+            if (diff <= CONFIG.perfectWindow) {
+                targetNote.active = false;
+                this.registerHit('perfect', laneIndex, actor);
+            } else if (diff <= CONFIG.goodWindow) {
+                targetNote.active = false;
+                this.registerHit('good', laneIndex, actor);
+            }
+            // 點擊太早不算 Miss，當作亂按忽略
+        }
+    },
+
+    registerHit(type, laneIndex = -1, target = 'player') {
+        let textStr = "";
+        let colorStr = "";
+        const store = target === 'bot' ? STATE.bot : STATE;
+        
+        if (type === 'perfect') {
+            store.stats.perfect++;
+            store.combo++;
+            store.score += 100 * (1 + Math.floor(store.combo / 10) * 0.1);
+            textStr = "PERFECT";
+            colorStr = FX_COLORS.perfect;
+            if (target === 'player') {
+                AudioSys.playHitSound('perfect');
+                this.spawnHitEffect(laneIndex, colorStr);
+            }
+        } 
+        else if (type === 'good') {
+            store.stats.good++;
+            store.combo++;
+            store.score += 50 * (1 + Math.floor(store.combo / 10) * 0.1);
+            textStr = "GOOD";
+            colorStr = FX_COLORS.good;
+            if (target === 'player') {
+                AudioSys.playHitSound('good');
+                this.spawnHitEffect(laneIndex, colorStr);
+            }
+        } 
+        else if (type === 'miss') {
+            store.stats.miss++;
+            store.combo = 0;
+            textStr = "MISS";
+            colorStr = FX_COLORS.miss;
+        }
+
+        if (store.combo > store.maxCombo) store.maxCombo = store.combo;
+
+        if (target === 'player') {
+            RenderSys.spawnText(textStr, colorStr);
+            this.updateHUD();
+            this.animateCombo();
+        }
+    },
+
+    spawnHitEffect(laneIndex, color) {
+        if (laneIndex < 0) return;
+        let x = RenderSys.offsetX + laneIndex * RenderSys.laneWidth + RenderSys.laneWidth / 2;
+        let y = RenderSys.height - CONFIG.hitYOffset;
+        RenderSys.spawnParticles(x, y, color);
+        RenderSys.spawnBurst(laneIndex, color);
+        STATE.flashAlpha = color === FX_COLORS.perfect ? 0.14 : 0.08;
+    },
+
+    updateHUD() {
+        document.getElementById('left-score-label').innerText = STATE.mode === 'versus' ? 'P1' : 'YOU';
+        document.getElementById('right-score-label').innerText = this.getRightPanelName();
+        document.getElementById('right-combo-label').innerText = STATE.mode === 'versus' ? 'P2 COMBO' : 'BOT COMBO';
+        document.getElementById('right-meta-label').innerText = STATE.mode === 'versus' ? 'P2 ACC' : 'BOT LV';
+        document.getElementById('score').innerText = Math.floor(STATE.score);
+        document.getElementById('accuracy').innerText = `${computeAccuracy(STATE.stats).toFixed(2)}%`;
+        document.getElementById('bot-score').innerText = Math.floor(STATE.bot.score);
+        document.getElementById('bot-combo').innerText = STATE.bot.combo;
+        document.getElementById('bot-level-label').innerText = STATE.mode === 'versus'
+            ? `${computeAccuracy(STATE.bot.stats).toFixed(2)}%`
+            : this.getBotProfile().label;
+        document.getElementById('combo-text').innerText = STATE.combo;
+        const lastNote = MapManager.notes[MapManager.notes.length - 1];
+        const progress = lastNote ? clamp((STATE.currentTime / (lastNote.hitTime + 2)) * 100, 0, 100) : 0;
+        document.getElementById('progress-bar').style.width = `${progress}%`;
+        if(STATE.combo === 0) {
+            document.getElementById('combo-container').style.opacity = 0.2;
+            document.getElementById('combo-text').style.color = "white";
+        } else {
+            document.getElementById('combo-container').style.opacity = 1;
+            document.getElementById('combo-text').style.color = "var(--c-accent)";
+        }
+    },
+
+    animateCombo() {
+        const ct = document.getElementById('combo-text');
+        ct.style.transform = 'scale(1.5)';
+        setTimeout(() => { ct.style.transform = 'scale(1)'; }, 100);
+    },
+
+    // 綁定輸入 (鍵盤與觸控)
+    bindInput() {
+        // 鍵盤
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            const key = e.key.toLowerCase();
+            if (STATE.mode === 'versus') {
+                if (key === 'a') this.handleInput(0, 'player');
+                if (key === 's') this.handleInput(1, 'player');
+                if (key === 'k') this.handleInput(2, 'bot');
+                if (key === 'l') this.handleInput(3, 'bot');
+            } else {
+                const lane = CONFIG.keys.indexOf(key);
+                if (lane !== -1) this.handleInput(lane, 'player');
+            }
+            
+            // 鍵盤 ESC 暫停
+            if (key === 'escape' && STATE.status === STATUS.PLAYING) this.pause();
+        });
+
+        // 觸控
+        RenderSys.canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault(); // 阻止滾動或縮放
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                let touch = e.changedTouches[i];
+                let x = touch.clientX;
+                
+                // 判斷落在哪個軌道
+                if (x > RenderSys.offsetX && x < RenderSys.offsetX + RenderSys.laneWidth * 4) {
+                    let lane = Math.floor((x - RenderSys.offsetX) / RenderSys.laneWidth);
+                    this.handleInput(lane, this.getLaneOwner(lane));
+                }
+            }
+        });
+
+        RenderSys.canvas.addEventListener('mousedown', (e) => {
+            if (STATE.status !== STATUS.PLAYING) return;
+            const x = e.clientX;
+            if (x > RenderSys.offsetX && x < RenderSys.offsetX + RenderSys.laneWidth * 4) {
+                const lane = Math.floor((x - RenderSys.offsetX) / RenderSys.laneWidth);
+                this.handleInput(lane, this.getLaneOwner(lane));
+            }
+        });
+    },
+
+    // LocalStorage
+    loadHighScore() {
+        try {
+            const hi = localStorage.getItem('neonbeats_hiscore');
+            if (hi) document.getElementById('hi-score').innerText = hi;
+        } catch (err) {
+            console.warn('High score load failed:', err);
+        }
+    },
+    saveHighScore() {
+        try {
+            const hi = parseInt(localStorage.getItem('neonbeats_hiscore') || '0');
+            if (STATE.score > hi) {
+                localStorage.setItem('neonbeats_hiscore', Math.floor(STATE.score).toString());
+                document.getElementById('hi-score').innerText = Math.floor(STATE.score);
+            }
+        } catch (err) {
+            console.warn('High score save failed:', err);
+        }
+    },
+    saveRunHistory(rank) {
+        try {
+            const trackName = this.getTrackLabel();
+            const runs = JSON.parse(localStorage.getItem('neonbeats_runs') || '[]');
+            runs.push({
+                score: Math.floor(STATE.score),
+                rank,
+                track: trackName,
+                mode: STATE.mode,
+                accuracy: computeAccuracy(STATE.stats).toFixed(2),
+                date: new Date().toISOString().slice(0, 10)
+            });
+            runs.sort((a, b) => b.score - a.score);
+            localStorage.setItem('neonbeats_runs', JSON.stringify(runs.slice(0, 10)));
+        } catch (err) {
+            console.warn('Run history save failed:', err);
+        }
+    }
+};
+
+// ==========================================
+// 6. 啟動遊戲
+// ==========================================
+window.onload = () => {
+    Game.init();
+};
+
+</script>
+</body>
+</html>
